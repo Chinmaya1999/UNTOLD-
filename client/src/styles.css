@@ -63,6 +63,39 @@
   .cursor-ring { position: fixed; z-index: 100; top: 0; left: 0; width: 28px; height: 28px; margin: -14px; border: 1px solid #fff; border-radius: 50%; pointer-events: none; mix-blend-mode: difference; transition: width .25s, height .25s, margin .25s, opacity .25s; }
 }
 
+/* ---------- Phones and tablets ---------- */
+@layer components {
+  .tabbar { padding-bottom: env(safe-area-inset-bottom); }
+  /* Room for the fixed bottom bars so nothing hides behind them. */
+  @media (max-width: 767px) { .has-tabbar { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); } }
+  @media (max-width: 1023px) { .has-buybar { padding-bottom: calc(5.25rem + env(safe-area-inset-bottom)); } }
+
+  /* Quick view and size guide rise from the bottom like a native sheet. */
+  @media (max-width: 639px) {
+    dialog.modal { width: 100vw; margin: auto 0 0; max-height: 92dvh; border-top: 1px solid rgb(241 238 232 / 0.2); }
+    dialog.modal[open] { animation: rise .45s var(--ease-out-expo); }
+    .display { overflow-wrap: break-word; }
+  }
+
+  /* Admin tables become stacked cards. */
+  @media (max-width: 767px) {
+    .stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .stack, .stack tbody, .stack tr, .stack td { display: block; width: 100%; }
+    .stack tr { border: 1px solid color-mix(in srgb, currentColor 22%, transparent); padding: 0.35rem 0.9rem; margin-bottom: 0.75rem; }
+    .stack td { display: flex; justify-content: space-between; gap: 1rem; border: 0; padding: 0.4rem 0; text-align: right; overflow-wrap: anywhere; }
+    .stack td::before { content: attr(data-label); flex: none; opacity: 0.55; text-align: left; }
+    .stack td:empty { display: none; }
+  }
+}
+
+@media (pointer: coarse) {
+  /* Below 16px iOS zooms the page when a field is focused. */
+  input, select, textarea { font-size: 16px !important; }
+  button, a { -webkit-tap-highlight-color: transparent; }
+  button { touch-action: manipulation; }
+}
+
+@keyframes rise { from { transform: translateY(100%); } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes slide { from { transform: translateX(100%); } }
 @keyframes spin { to { transform: rotate(360deg); } }

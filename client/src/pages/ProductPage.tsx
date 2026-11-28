@@ -63,7 +63,7 @@ function Detail({ p }: { p: Product }) {
             {p.price !== null && settings.pricesIncludeTax && settings.taxRate ? <p className="text-xs opacity-60">Includes {settings.taxLabel}</p> : null}
           </div>
           {p.description && <p className="leading-relaxed opacity-85">{p.description}</p>}
-          <Purchase key={p.slug} product={p} colour={colour} onColour={(c) => setParams({ colour: c }, { replace: true, preventScrollReset: true })} />
+          <Purchase key={p.slug} buyBar product={p} colour={colour} onColour={(c) => setParams({ colour: c }, { replace: true, preventScrollReset: true })} />
           <div className="flex items-center gap-4"><WishButton slug={p.slug} name={p.name} /><span className="text-xs">Wishlist</span><Share name={p.name} /></div>
           <div className="border-t border-current/20">
             <Section title="Details" open>{details.length ? <dl className="grid grid-cols-[7rem_1fr] gap-y-2">{details.map(([k, v]) => <div key={k} className="contents"><dt className="opacity-60">{k}</dt><dd className="break-words">{v}</dd></div>)}</dl> : 'Specifications will be published before release.'}</Section>

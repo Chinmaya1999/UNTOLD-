@@ -45,12 +45,12 @@ export default function Studio() {
       <Meta title="Studio" description="Build your own UNTOLD look." />
       <h1 className="display text-6xl sm:text-8xl">Build your look</h1>
       <p className="mt-3 max-w-xl text-sm opacity-70">Compare pieces side by side on one board. Images are shown as in the catalogue and are not a try-on.</p>
-      <div className="mt-8 grid gap-8 lg:grid-cols-2">
-        <section aria-label="Your look" className="lg:sticky lg:top-28 lg:self-start">
-          <div className="plate flex min-h-[30rem] flex-col items-center justify-center gap-2 p-4">
+      <div className="mt-8 grid gap-6 md:grid-cols-2 lg:gap-8">
+        <section aria-label="Your look" className="min-w-0 md:sticky md:top-24 md:self-start">
+          <div className="plate flex min-h-60 flex-col items-center justify-center gap-2 p-4 md:min-h-[30rem]">
             {!chosen.length && <p className="editorial text-center text-3xl">Pick a piece to begin.</p>}
             <AnimatePresence mode="popLayout">{chosen.map((c) => (
-              <motion.figure key={`${c.p.slug}-${c.colour.key}`} layout initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9 }} className={`w-full ${c.slot === 'head' ? 'h-40' : 'h-[24rem]'}`}>
+              <motion.figure key={`${c.p.slug}-${c.colour.key}`} layout initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9 }} className={`w-full ${c.slot === 'head' ? 'h-24 md:h-40' : 'h-56 md:h-[24rem]'}`}>
                 {c.colour.images[0] ? <Img src={c.colour.images[0].url} alt={`${c.p.name}, ${c.colour.name}`} sizes="50vw" className="size-full object-contain" /> : <p className="grid size-full place-content-center text-sm">{c.p.name} — {c.colour.name} not yet pictured</p>}
               </motion.figure>))}</AnimatePresence>
           </div>
@@ -73,9 +73,9 @@ export default function Studio() {
             {message && <div className="mt-3"><Notice>{message}{!user && message.startsWith('Sign') && <> <Link to="/account" className="link">Sign in</Link></>}</Notice></div>}
           </>}
         </section>
-        <section aria-label="Pieces">
+        <section aria-label="Pieces" className="min-w-0">
           <div className="flex flex-wrap gap-2" role="group" aria-label="Category">{SLOTS.map((s) => <button key={s.id} type="button" aria-pressed={tab === s.id} onClick={() => setTab(s.id)} className={`wide min-h-11 border px-4 ${tab === s.id ? 'bg-bone text-ink' : 'border-current/30'}`}>{s.label}</button>)}</div>
-          <ul className="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-4">{options.map((p) => (
+          <ul className="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-3 lg:grid-cols-4">{options.map((p) => (
             <li key={p.slug}><button type="button" onClick={() => choose(tab, p)} aria-pressed={look[tab]?.slug === p.slug} className={`grid w-full gap-1 border-2 text-left ${look[tab]?.slug === p.slug ? 'border-gold' : 'border-transparent'}`}>
               <span className="plate block aspect-[4/5]"><Img src={firstImage(p)} alt="" sizes="20vw" className="size-full object-contain" /></span><span className="px-1 pb-1 text-xs">{p.name}</span></button></li>))}</ul>
         </section>

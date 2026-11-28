@@ -19,9 +19,9 @@ function PieceLink({ p, className = '' }: { p: Product; className?: string }) {
 
 /** Basics: quiet gallery, one piece at a time with generous space. */
 function Minimal({ items }: Props) {
-  return <div className="shell grid gap-32 py-24">{items.map((p, i) => (
+  return <div className="shell grid gap-16 py-14 md:gap-32 md:py-24">{items.map((p, i) => (
     <Reveal key={p.slug} className={`grid items-end gap-6 md:grid-cols-12 ${i % 2 ? 'md:[&>*:first-child]:order-2' : ''}`}>
-      <Link to={`/product/${p.slug}`} className="plate md:col-span-7" aria-label={p.name}><Img src={firstImage(p)} alt={p.name} sizes="60vw" className="mx-auto h-[70svh] w-full object-contain p-6" /></Link>
+      <Link to={`/product/${p.slug}`} className="plate md:col-span-7" aria-label={p.name}><Img src={firstImage(p)} alt={p.name} sizes="60vw" className="mx-auto h-[52svh] w-full object-contain p-4 md:h-[70svh] md:p-6" /></Link>
       <div className="grid gap-5 md:col-span-4 md:col-start-auto md:px-6"><PieceLink p={p} /><p className="text-sm leading-relaxed opacity-75">{p.description}</p>
         <div className="flex gap-2">{images(p).slice(1, 4).map((im) => <div key={im.url} className="plate size-24"><Img src={im.url} alt={`${p.name}, ${im.view}`} sizes="96px" className="size-full object-contain" /></div>)}</div></div>
     </Reveal>
@@ -43,7 +43,7 @@ function Elevated({ c, items }: Props) {
             <span className="wide" style={{ color: c.theme.accent }}>{String(i + 1).padStart(2, '0')}</span><span className="display text-3xl sm:text-4xl">{x.name}</span></button></li>
         ))}</ol>
         <div className="order-1 lg:sticky lg:top-24 lg:order-2 lg:self-start">
-          <button type="button" className="plate relative block h-[62svh] w-full overflow-hidden" onClick={() => setView((v) => v + 1)} aria-label={`Next view of ${p.name}`}>
+          <button type="button" className="plate relative block h-[52svh] w-full overflow-hidden md:h-[62svh]" onClick={() => setView((v) => v + 1)} aria-label={`Next view of ${p.name}`}>
             <AnimatePresence mode="popLayout"><motion.div key={shot.url} className="absolute inset-0" initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.6 }}><Img src={shot.url} alt={`${p.name}, ${shot.view}`} sizes="55vw" className="size-full object-contain" /></motion.div></AnimatePresence>
           </button>
           <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
@@ -138,10 +138,10 @@ function Room({ p, field, flip }: { p: Product; field: string; flip: boolean }) 
     <section ref={ref} className="grain relative grid min-h-svh items-center overflow-hidden py-20">
       <div aria-hidden className="aura" style={{ background: field, animationDirection: flip ? 'reverse' : 'normal' }} />
       <div aria-hidden className="absolute inset-0 bg-ink/35" />
-      <motion.p aria-hidden className="display absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-[22vw] mix-blend-overlay">{p.name.split(' ')[0]}</motion.p>
-      <div className={`shell relative grid items-center gap-6 md:grid-cols-[1.5fr_1fr] ${flip ? 'md:[&>*:first-child]:order-2' : ''}`}>
-        <motion.div style={{ rotate, scale }} className="h-[66svh]"><Img src={hasCut ? src.replace(/\.webp$/, '-cut.webp') : src} alt={`${p.name}, ${shots[angle]?.view}`} sizes="60vw" className="size-full object-contain drop-shadow-[0_30px_60px_rgba(0,0,0,0.5)]" /></motion.div>
-        <div className="grid justify-items-start gap-5"><h2 className="display text-6xl sm:text-8xl">{p.name.split(' ')[0]}</h2><PieceLink p={p} />
+      <motion.p aria-hidden className="display absolute inset-x-0 top-[28%] -translate-y-1/2 text-center text-[22vw] mix-blend-overlay lg:top-1/2">{p.name.split(' ')[0]}</motion.p>
+      <div className={`shell relative grid items-center gap-6 lg:grid-cols-[1.5fr_1fr] ${flip ? 'lg:[&>*:first-child]:order-2' : ''}`}>
+        <motion.div style={{ rotate, scale }} className="h-[54svh] md:h-[62svh] lg:h-[66svh]"><Img src={hasCut ? src.replace(/\.webp$/, '-cut.webp') : src} alt={`${p.name}, ${shots[angle]?.view}`} sizes="60vw" className="size-full object-contain drop-shadow-[0_30px_60px_rgba(0,0,0,0.5)]" /></motion.div>
+        <div className="grid justify-items-center gap-5 text-center lg:justify-items-start lg:text-left"><h2 className="display text-6xl sm:text-8xl">{p.name.split(' ')[0]}</h2><PieceLink p={p} />
           <div className="flex gap-2">{shots.map((s, j) => <button key={s.url} type="button" aria-pressed={j === angle} onClick={() => setAngle(j)} className={`wide min-h-11 border px-4 ${j === angle ? 'bg-bone text-ink' : ''}`}>{s.view}</button>)}</div>
           <Link to={`/product/${p.slug}`} className="btn btn-solid">View the hoodie</Link></div>
       </div>
@@ -157,7 +157,7 @@ function Detail({ items }: Props) {
   const shot = shots[view] ?? shots[0];
   return (
     <div className="shell py-16">
-      <div className="plate relative h-[68svh] overflow-hidden" onPointerMove={(e) => { if (e.pointerType !== 'mouse') return; const r = e.currentTarget.getBoundingClientRect(); setOrigin(`${((e.clientX - r.left) / r.width) * 100}% ${((e.clientY - r.top) / r.height) * 100}%`); }} onPointerLeave={() => setOrigin(null)}>
+      <div className="plate relative h-[52svh] overflow-hidden md:h-[68svh]" onPointerMove={(e) => { if (e.pointerType !== 'mouse') return; const r = e.currentTarget.getBoundingClientRect(); setOrigin(`${((e.clientX - r.left) / r.width) * 100}% ${((e.clientY - r.top) / r.height) * 100}%`); }} onPointerLeave={() => setOrigin(null)}>
         <Img key={shot.url} src={shot.url} alt={`${p.name}, ${shot.view}`} sizes="100vw" eager className="size-full object-contain p-6 transition-transform duration-300" style={{ transformOrigin: origin ?? '50% 50%', transform: origin ? 'scale(2.1)' : 'none' }} />
         <p className="wide absolute left-4 top-4 hidden md:block">Move to inspect</p>
       </div>
@@ -204,13 +204,13 @@ export default function Collection() {
   return (
     <div style={style}>
       <Meta title={c.name} description={c.intro} />
-      <header className="relative flex min-h-[78svh] flex-col justify-end overflow-hidden pb-12 pt-32">
+      <header className="relative flex flex-col justify-end overflow-hidden pb-12 pt-24 md:min-h-[78svh] md:pt-32">
         {c.video ? <video src={c.video} autoPlay muted loop playsInline className="absolute inset-0 size-full object-cover opacity-50" /> : (
-          <Parallax amount={50} className="absolute inset-y-24 right-0 w-full opacity-35 md:w-1/2 md:opacity-100"><div className={`mx-auto h-full ${c.hero.includes('-cut') ? '' : 'plate md:w-4/5'}`}><Img src={c.hero} alt="" eager sizes="50vw" className="size-full object-contain" /></div></Parallax>
+          <Parallax amount={24} className="relative mb-6 h-[44svh] w-full px-4 md:absolute md:inset-y-24 md:right-0 md:mb-0 md:h-auto md:w-1/2 md:px-0"><div className={`mx-auto h-full ${c.hero.includes('-cut') ? '' : 'plate md:w-4/5'}`}><Img src={c.hero} alt="" eager sizes="50vw" className="size-full object-contain" /></div></Parallax>
         )}
-        <div className="shell relative grid max-w-4xl gap-5">
+        <div className="shell relative grid max-w-4xl gap-4 md:max-w-[62%] md:gap-5 lg:max-w-4xl">
           <p className="wide" style={{ color: c.theme.accent }}>Collection {String(c.number).padStart(2, '0')}</p>
-          <SplitText as="h1" text={c.name} className="display text-[clamp(3.2rem,9vw,9rem)]" />
+          <SplitText as="h1" text={c.name} className="display text-[clamp(3rem,8.5vw,9rem)]" />
           <p className="editorial max-w-xl text-3xl">{c.tagline}</p>
           <p className="max-w-md text-sm opacity-75">{c.intro}</p>
         </div>

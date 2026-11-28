@@ -40,10 +40,10 @@ export default function Shop() {
   const active = facets.flatMap((f) => params.getAll(f.key).map((v) => ({ key: f.key, v, label: f.options.find((o) => o[0] === v)?.[1] ?? v })));
 
   return (
-    <div className="shell pb-24 pt-36">
+    <div className="shell pb-24 pt-28 md:pt-36">
       <Meta title={isNew ? 'New Arrivals' : 'Shop'} />
-      <SplitText key={isNew ? 'n' : 's'} as="h1" text={isNew ? 'New arrivals' : q ? `“${q}”` : 'Shop everything'} className="display text-6xl sm:text-9xl" />
-      <div className="sticky top-16 z-30 -mx-2 mt-8 flex flex-wrap items-center justify-between gap-3 bg-ink/95 px-2 py-3">
+      <SplitText key={isNew ? 'n' : 's'} as="h1" text={isNew ? 'New arrivals' : q ? `“${q}”` : 'Shop everything'} className="display text-5xl sm:text-8xl lg:text-9xl" />
+      <div className="sticky top-16 z-30 -mx-2 mt-5 md:mt-8 flex flex-wrap items-center justify-between gap-3 bg-ink/95 px-2 py-3">
         <button type="button" className="btn" onClick={() => setOpen(true)}><SlidersHorizontal size={14} />Filters{active.length ? ` (${active.length})` : ''}</button>
         <p className="wide opacity-60" role="status">{sorted.length} pieces</p>
         <label className="flex items-center gap-2 text-xs"><span className="max-sm:sr-only">Sort</span>

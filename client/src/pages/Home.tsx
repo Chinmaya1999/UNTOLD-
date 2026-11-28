@@ -33,7 +33,7 @@ function Hero() {
       {home.heroVideo ? <video className="absolute inset-0 size-full object-cover opacity-55" src={home.heroVideo} autoPlay muted loop playsInline /> : (
         <>
           <motion.div aria-hidden style={{ x: auraX }} className="absolute inset-y-0 right-0 w-full overflow-hidden opacity-45 lg:w-3/4 lg:[mask-image:linear-gradient(to_right,transparent,black_40%)]"><div className="aura" /></motion.div>
-          <motion.div style={{ y: figureY, x: figureX }} className="absolute inset-x-0 bottom-0 top-24 lg:left-[38%]">
+          <motion.div style={{ y: figureY, x: figureX }} className="absolute inset-x-0 bottom-[36%] top-20 md:bottom-0 md:top-24 lg:left-[38%]">
             {images.map((src, i) => (
               <motion.div key={src} className="absolute inset-0" initial={false} animate={{ opacity: i === slide ? 1 : 0, scale: i === slide ? 1 : 1.07 }} transition={{ duration: 1.3, ease: [0.16, 1, 0.3, 1] }}>
                 <Img src={src} alt={i === slide ? 'UNTOLD campaign garment' : ''} eager={i === 0} sizes="(max-width: 1024px) 100vw, 62vw" className="size-full object-contain object-bottom" />
@@ -43,12 +43,12 @@ function Hero() {
         </>
       )}
       <div aria-hidden className="absolute inset-0 bg-linear-to-t from-ink via-ink/35 to-transparent" />
-      <div className="shell relative pb-24">
+      <div className="shell relative pb-20 md:pb-24">
         <p className="wide mb-4 text-gold">{home.heroEyebrow}</p>
         <motion.div style={{ x: titleX }}><SplitText as="h1" text={home.heroTitle} className="display max-w-[9ch] text-[clamp(3.6rem,min(14vw,18svh),15rem)]" delay={0.2} /></motion.div>
         <Reveal delay={0.5} className="mt-6 flex max-w-xl flex-col gap-6">
           <p className="editorial text-xl opacity-90 sm:text-2xl">{home.heroText}</p>
-          <div className="flex flex-wrap gap-3">
+          <div className="grid gap-3 min-[420px]:flex min-[420px]:flex-wrap [&>span]:grid">
             <Magnetic><Link to="/showroom" className="btn btn-solid">Explore the universe</Link></Magnetic>
             <Magnetic><Link to="/collections" className="btn">Discover the collection</Link></Magnetic>
           </div>
@@ -85,8 +85,8 @@ function CollectionStack() {
         const items = orderIn(c, products);
         return (
           <article key={c.slug} className="relative flex min-h-[88svh] flex-col justify-between overflow-hidden md:sticky md:top-0 md:min-h-svh" style={{ background: c.theme.bg, color: c.theme.fg }}>
-            <div className={`shell grid flex-1 items-center gap-8 pt-28 md:grid-cols-2 ${i % 2 ? 'md:[&>*:first-child]:order-2' : ''}`}>
-              <Reveal className="relative z-10 flex flex-col items-start gap-5">
+            <div className={`shell grid flex-1 content-center items-center gap-6 pt-24 md:grid-cols-2 md:gap-8 md:pt-28 ${i % 2 ? 'md:[&>*:first-child]:order-2' : ''}`}>
+              <Reveal className="relative z-10 order-2 flex flex-col items-start gap-4 sm:gap-5 md:order-none">
                 <p className="wide" style={{ color: c.theme.accent }}>Collection {String(c.number).padStart(2, '0')} · {items.length} pieces</p>
                 <h2 className="display text-[clamp(3rem,7vw,7.5rem)]">{c.name.replace('UNTOLD X Rapheal — ', '').replace('UNTOLD ', '')}</h2>
                 <p className="editorial text-2xl sm:text-3xl">{c.tagline}</p>
@@ -96,7 +96,7 @@ function CollectionStack() {
                   <li key={p.slug}><Link to={`/product/${p.slug}`} className="plate block size-16 sm:size-20" aria-label={p.name}><Img src={firstImage(p)} alt="" sizes="80px" className="size-full object-contain p-1" /></Link></li>
                 ))}</ul>
               </Reveal>
-              <Parallax amount={40} className="h-[46svh] md:h-[74svh]">
+              <Parallax amount={24} className="order-1 h-[40svh] md:order-none md:h-[60svh] lg:h-[74svh]">
                 {c.hero.includes('-cut') ? <Img src={c.hero} alt={`${c.name} artwork`} sizes="50vw" className="size-full object-contain drop-shadow-2xl" />
                   : <div className="plate mx-auto size-full"><Img src={c.hero} alt={`${c.name} artwork`} sizes="50vw" className="size-full object-contain p-4" /></div>}
               </Parallax>

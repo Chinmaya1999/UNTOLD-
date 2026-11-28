@@ -47,7 +47,7 @@ export function ProductCard({ product: p, ratio = 'aspect-[4/5]', eager }: { pro
         {p.colours.length > 1 && (
           <div className="flex flex-wrap" role="group" aria-label="Colours">
             {p.colours.map((c) => (
-              <button key={c.key} type="button" onClick={() => setColour(c.key)} aria-label={c.name} aria-pressed={c.key === colourKey} title={c.name} className="grid size-7 place-items-center">
+              <button key={c.key} type="button" onClick={() => setColour(c.key)} aria-label={c.name} aria-pressed={c.key === colourKey} title={c.name} className="grid size-7 place-items-center pointer-coarse:size-9">
                 <span className={`size-3.5 rounded-full ring-1 ring-current/30 ${c.key === colourKey ? 'outline outline-1 outline-offset-2' : ''}`} style={{ background: c.hex }} />
               </button>
             ))}

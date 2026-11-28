@@ -21,8 +21,8 @@ const Page = ({ title, actions, error, children }: { title: string; actions?: Re
   <div className="grid gap-5"><Meta title={`Admin · ${title}`} /><div className="flex flex-wrap items-center justify-between gap-3"><h1 className="display text-4xl">{title}</h1>{actions}</div>{error && <Notice tone="error">{error}</Notice>}{children}</div>
 );
 const Table = ({ head, rows }: { head: string[]; rows: ReactNode[][] }) => (
-  <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr>{head.map((h) => <th key={h} scope="col" className="wide border-b border-current/30 py-3 pr-4">{h}</th>)}</tr></thead>
-    <tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className="border-b border-current/10 py-3 pr-4 align-top">{c}</td>)}</tr>)}</tbody></table>{!rows.length && <p className="py-6 text-sm opacity-60">Nothing here yet.</p>}</div>
+  <div className="overflow-x-auto"><table className="stack w-full text-left text-sm"><thead><tr>{head.map((h) => <th key={h} scope="col" className="wide border-b border-current/30 py-3 pr-4">{h}</th>)}</tr></thead>
+    <tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} data-label={head[j]} className="border-b border-current/10 py-3 pr-4 align-top">{c}</td>)}</tr>)}</tbody></table>{!rows.length && <p className="py-6 text-sm opacity-60">Nothing here yet.</p>}</div>
 );
 
 function Editor({ spec, value, onSave, onClose, onDelete, extra }: { spec: Spec[]; value: Row; onSave: (v: Row) => Promise<Row | void>; onClose?: () => void; onDelete?: () => Promise<void>; extra?: (v: Row, set: (v: Row) => void) => ReactNode }) {
@@ -243,7 +243,7 @@ export default function Admin() {
   const allowed = sections.filter((s) => can.includes(s[2]));
   return (
     <div className="min-h-svh md:grid md:grid-cols-[13rem_1fr]">
-      <aside className="border-b border-current/20 p-4 md:sticky md:top-0 md:h-svh md:border-b-0 md:border-r">
+      <aside className="min-w-0 border-b border-current/20 p-4 max-md:sticky max-md:top-0 max-md:z-30 max-md:bg-ink md:sticky md:top-0 md:h-svh md:border-b-0 md:border-r">
         <Link to="/" aria-label="Back to store"><Wordmark className="w-28" /></Link><p className="wide mt-2 opacity-60">{user!.role.replace('_', ' ')}</p>
         <nav aria-label="Admin" className="mt-4 flex gap-1 overflow-x-auto md:grid">{allowed.map(([path, label]) => <NavLink key={path} to={`/admin/${path}`} end className={({ isActive }) => `min-h-11 content-center whitespace-nowrap px-3 text-sm ${isActive ? 'bg-bone text-ink' : 'hover:bg-bone/10'}`}>{label}</NavLink>)}</nav>
       </aside>

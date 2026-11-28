@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { Heart, Menu, Search, ShoppingBag, User } from 'lucide-react';
+import { Heart, House, LayoutGrid, Menu, Search, ShoppingBag, User } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { api } from '../lib/api.ts';
@@ -21,7 +21,7 @@ function MegaMenu() {
     <Sheet open={panel === 'menu'} onClose={close} label="Menu" variant="full">
       <div className="shell flex min-h-full flex-col overflow-y-auto pb-10">
         <div className="flex items-center justify-between py-3"><Wordmark className="w-28" /><Close onClick={close} /></div>
-        <div className="grid flex-1 gap-10 pt-6 lg:grid-cols-[1fr_1.1fr_1fr]">
+        <div className="grid flex-1 content-start gap-10 pt-6 md:grid-cols-2 lg:grid-cols-[1fr_1.1fr_1fr] lg:content-stretch">
           <nav aria-label="Main">
             <ul>{[...NAV, ...MORE].map(([label, to], i) => (
               <motion.li key={to} initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04, duration: 0.6 }}>
@@ -64,7 +64,12 @@ function Header() {
   const icon = 'grid size-11 place-items-center';
   return (
     <header className={`fixed inset-x-0 top-0 z-40 text-bone transition-colors duration-500 ${solid ? 'bg-ink/92 backdrop-blur-sm' : 'bg-linear-to-b from-ink from-30% via-ink/80 via-75% to-ink/0'}`}>
-      {content.home.announcement && <p className="wide bg-bone px-4 py-1.5 text-center !text-[0.6rem] text-ink">{content.home.announcement}</p>}
+      {/* On smaller screens the announcement folds away once the visitor starts scrolling. */}
+      {content.home.announcement && (
+        <div className={`grid bg-bone text-ink transition-[grid-template-rows] duration-300 ${solid ? 'grid-rows-[0fr] lg:grid-rows-[1fr]' : 'grid-rows-[1fr]'}`}>
+          <p className="wide min-h-0 overflow-hidden text-center !text-[0.55rem] !tracking-[0.06em] max-sm:![font-stretch:85%] sm:!text-[0.6rem] sm:!tracking-[0.22em]"><span className="block truncate px-3 py-1.5">{content.home.announcement}</span></p>
+        </div>
+      )}
       <div className="shell flex h-16 items-center justify-between gap-2">
         <div className="flex flex-1 items-center gap-1">
           <button type="button" onClick={() => open('menu')} className="-ml-3 flex min-h-11 items-center gap-2 px-3" aria-label="Open menu"><Menu size={20} strokeWidth={1.4} /><span className="wide hidden sm:inline xl:hidden">Menu</span></button>
@@ -135,6 +140,24 @@ function Footer() {
   );
 }
 
+/** Thumb-reach navigation for phones. Product pages show a buy bar instead. */
+function TabBar() {
+  const { open, count, wishlist, panel } = useStore();
+  const item = 'relative flex min-h-16 flex-col items-center justify-center gap-1 text-[0.6rem] font-medium uppercase tracking-[0.14em]';
+  const tone = (on: boolean) => `${item} ${on ? 'text-gold' : 'text-bone/75'}`;
+  const badge = (n: number) => n > 0 && <span className="absolute left-1/2 top-2 ml-1.5 grid min-w-4 place-items-center rounded-full bg-gold px-1 text-[0.6rem] font-bold tracking-normal text-ink">{n}</span>;
+  const icon = { size: 20, strokeWidth: 1.4 } as const;
+  return (
+    <nav aria-label="Quick" className="tabbar fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-bone/15 bg-ink/95 backdrop-blur-sm md:hidden">
+      <NavLink to="/" end className={({ isActive }) => tone(isActive)}><House {...icon} />Home</NavLink>
+      <NavLink to="/shop" className={({ isActive }) => tone(isActive)}><LayoutGrid {...icon} />Shop</NavLink>
+      <button type="button" className={tone(panel === 'search')} onClick={() => open('search')}><Search {...icon} />Search</button>
+      <NavLink to="/wishlist" className={({ isActive }) => tone(isActive)}><Heart {...icon} />Saved{badge(wishlist.length)}</NavLink>
+      <button type="button" className={tone(panel === 'bag')} onClick={() => open('bag')}><ShoppingBag {...icon} />Bag{badge(count)}</button>
+    </nav>
+  );
+}
+
 /** A trailing ring that grows over interactive elements. The native cursor stays. */
 function Cursor() {
   const ref = useRef<HTMLDivElement>(null);
@@ -159,13 +182,17 @@ export function Layout({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const { open } = useStore();
   useEffect(() => { open(null); scrollTo(0, 0); }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+  const product = pathname.startsWith('/product/');
+  // Checkout and the runway stay free of distractions.
+  const tabs = !product && pathname !== '/checkout' && pathname !== '/runway';
   return (
-    <>
+    <div className={tabs ? 'has-tabbar' : product ? 'has-buybar' : ''}>
       <a href="#main" className="sr-only z-50 bg-bone p-3 text-ink focus:not-sr-only focus:fixed focus:left-2 focus:top-2">Skip to content</a>
       <Header />
       <motion.main id="main" key={pathname} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }} className="min-h-svh">{children}</motion.main>
       <Footer />
+      {tabs && <TabBar />}
       <MegaMenu /><SearchOverlay /><BagDrawer /><Cursor />
-    </>
+    </div>
   );
 }

@@ -1,9 +1,24 @@
 import { Minus, Plus, Ruler } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router';
+import { priceLabel } from '../lib/format.ts';
 import type { Product } from '../../../shared/types.ts';
 import { useCatalogue, useStore } from '../lib/store.tsx';
 import { Close, Notice, Sheet } from './ui.tsx';
+
+/** True once the element is outside the viewport, above or below. */
+function useOffscreen(enabled: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [off, setOff] = useState(false);
+  useEffect(() => {
+    if (!enabled || !ref.current) return;
+    const watcher = new IntersectionObserver(([e]) => setOff(!e.isIntersecting));
+    watcher.observe(ref.current);
+    return () => watcher.disconnect();
+  }, [enabled]);
+  return [ref, off] as const;
+}
 
 export function Quantity({ value, max = 20, onChange, label = 'Quantity' }: { value: number; max?: number; onChange: (n: number) => void; label?: string }) {
   return (
@@ -38,8 +53,11 @@ export function SizeGuide({ category }: { category: string }) {
 }
 
 /** Colour, size, quantity and add-to-bag. Used by the product page and quick view. */
-export function Purchase({ product: p, colour, onColour }: { product: Product; colour: string; onColour: (key: string) => void }) {
+export function Purchase({ product: p, colour, onColour, buyBar = false }: { product: Product; colour: string; onColour: (key: string) => void; buyBar?: boolean }) {
   const { add, open } = useStore();
+  const { settings } = useCatalogue();
+  const [actions, actionsHidden] = useOffscreen(buyBar);
+  const sizes = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const [size, setSize] = useState('');
   const [qty, setQty] = useState(1);
@@ -53,7 +71,11 @@ export function Purchase({ product: p, colour, onColour }: { product: Product; c
   useEffect(() => { if (size && onSale && stockFor(size) === 0) setSize(''); setQty(1); }, [colour]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const submit = (buyNow: boolean) => {
-    if (p.sizes.length && !size) return setPrompt(true);
+    if (p.sizes.length && !size) {
+      setPrompt(true);
+      sizes.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return;
+    }
     add({ slug: p.slug, colour, size, qty });
     if (buyNow) { open(null); navigate('/checkout'); }
   };
@@ -70,7 +92,7 @@ export function Purchase({ product: p, colour, onColour }: { product: Product; c
           ))}
         </div>
       </fieldset>
-      <div>
+      <div ref={sizes}>
         <div className="mb-2 flex items-center justify-between"><span className="wide" id={`size-${p.slug}`}>Size</span><SizeGuide category={p.category} /></div>
         {p.sizes.length ? (
           <div className="flex flex-wrap gap-2" role="group" aria-labelledby={`size-${p.slug}`}>
@@ -87,11 +109,21 @@ export function Purchase({ product: p, colour, onColour }: { product: Product; c
         {!onSale ? <span className="opacity-70">Not yet on sale. You can keep it in your bag until it is released.</span>
           : colourOut ? 'Sold out in this colour.' : stock === null ? 'Select a size to see availability.' : stock === 0 ? 'Sold out.' : stock <= 3 ? `Only ${stock} left.` : 'In stock.'}
       </p>
-      <div className="flex flex-wrap gap-3">
+      <div ref={actions} className="flex flex-wrap gap-3">
         <Quantity value={qty} max={Math.min(stock || 20, 20)} onChange={setQty} />
         <button type="button" className="btn btn-solid min-w-44 flex-1" disabled={colourOut} onClick={() => submit(false)}>{colourOut ? 'Sold out' : 'Add to bag'}</button>
         {onSale && !colourOut && <button type="button" className="btn w-full" onClick={() => submit(true)}>Buy now</button>}
       </div>
+      {buyBar && createPortal(
+        <div inert={!actionsHidden} className={`tabbar fixed inset-x-0 bottom-0 z-40 border-t border-bone/15 bg-ink/95 backdrop-blur-sm transition-transform duration-500 ease-out-expo lg:hidden ${actionsHidden ? '' : 'translate-y-full'}`}>
+          <div className="shell flex items-center gap-3 py-3">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium">{p.name}</p>
+              <p className="truncate text-xs opacity-65">{priceLabel(p, settings.currency)} · {current?.name}{size ? ` · ${size}` : ''}</p>
+            </div>
+            <button type="button" className="btn btn-solid shrink-0 !px-5" disabled={colourOut} onClick={() => submit(false)}>{colourOut ? 'Sold out' : p.sizes.length && !size ? 'Choose size' : 'Add to bag'}</button>
+          </div>
+        </div>, document.body)}
     </div>
   );
 }

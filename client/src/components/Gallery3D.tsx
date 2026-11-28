@@ -46,13 +46,14 @@ function Rig({ room, aspect }: { room: number; aspect: number }) {
   const target = useMemo(() => new THREE.Vector3(), []);
   useFrame(({ camera, pointer }, dt) => {
     // Narrow screens stand further back so the whole bay stays in view.
-    const distance = 8.6 + Math.max(0, 1.4 - aspect) * 7;
+    // Portrait screens stack the pieces, so the camera only has to fit a narrow column.
+    const distance = aspect < 1 ? Math.min(12, Math.max(8.4, 6.2 / aspect)) : 8.6 + Math.max(0, 1.4 - aspect) * 7;
     const z = -room * SPACING + distance;
     camera.position.z = THREE.MathUtils.damp(camera.position.z, z, 2.6, dt);
     camera.position.x = THREE.MathUtils.damp(camera.position.x, pointer.x * 0.7, 3, dt);
     camera.position.y = THREE.MathUtils.damp(camera.position.y, 0.2 + pointer.y * 0.3, 3, dt);
     // Looking slightly low lifts the exhibits clear of the caption.
-    target.set(0, -0.7, camera.position.z - distance);
+    target.set(0, aspect < 1 ? -0.25 : -0.7, camera.position.z - distance);
     camera.lookAt(target);
   });
   return null;
@@ -72,12 +73,13 @@ function Scene({ room }: { room: number }) {
         // Only the neighbouring bays are mounted, which keeps texture memory small.
         if (Math.abs(i - room) > 1) return null;
         const [a, b] = orderIn(c, products);
-        const side = tight ? 2.1 : 4.4;
+        // Narrow screens: the campaign above, two pieces side by side beneath it.
+        const side = tight ? 1.35 : 4.4;
         return (
           <group key={c.slug} position={[0, 0, -i * SPACING]}>
-            <Exhibit url={c.hero} position={[0, 0.1, 0]} rotation={0} height={tight ? 3.8 : 4.6} onOpen={() => navigate(`/collections/${c.slug}`)} />
-            {a && <Exhibit url={firstImage(a)} position={[-side, tight ? -1 : -0.3, tight ? 1.2 : 0.8]} rotation={0.55} height={tight ? 1.8 : 2.7} onOpen={() => navigate(`/product/${a.slug}`)} />}
-            {b && <Exhibit url={firstImage(b)} position={[side, tight ? -1 : -0.3, tight ? 1.2 : 0.8]} rotation={-0.55} height={tight ? 1.8 : 2.7} onOpen={() => navigate(`/product/${b.slug}`)} />}
+            <Exhibit url={c.hero} position={[0, tight ? 1.1 : 0.1, 0]} rotation={0} height={tight ? 3.7 : 4.6} onOpen={() => navigate(`/collections/${c.slug}`)} />
+            {a && <Exhibit url={firstImage(a)} position={[-side, tight ? -2.15 : -0.3, tight ? 0.2 : 0.8]} rotation={tight ? 0.12 : 0.55} height={tight ? 2.2 : 2.7} onOpen={() => navigate(`/product/${a.slug}`)} />}
+            {b && <Exhibit url={firstImage(b)} position={[side, tight ? -2.15 : -0.3, tight ? 0.2 : 0.8]} rotation={tight ? -0.12 : -0.55} height={tight ? 2.2 : 2.7} onOpen={() => navigate(`/product/${b.slug}`)} />}
           </group>
         );
       })}
@@ -95,14 +97,15 @@ export default function Gallery3D({ onLost }: { onLost: () => void }) {
   useEffect(() => () => { document.body.style.cursor = ''; }, []);
   if (!c) return null;
   return (
-    <div className="relative h-[calc(100svh-14rem)] min-h-[30rem] touch-pan-y overflow-hidden" tabIndex={0} aria-label="3D exhibition. Use left and right arrow keys to move between rooms."
+    <div className="relative flex touch-pan-y flex-col overflow-hidden lg:block lg:h-[calc(100svh-14rem)] lg:min-h-[30rem]" tabIndex={0} aria-label="3D exhibition. Use left and right arrow keys to move between rooms."
       onKeyDown={(e) => { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); }}
       onPointerDown={(e) => { start.current = e.clientX; }} onPointerUp={(e) => { if (start.current !== null && Math.abs(e.clientX - start.current) > 60) go(e.clientX < start.current ? 1 : -1); start.current = null; }}>
-      <Canvas dpr={[1, 1.75]} camera={{ fov: 45, position: [0, 0.2, 16] }} gl={{ antialias: true, powerPreference: 'high-performance' }}
+      {/* Phones and tablets keep the caption below the exhibits; larger screens lay it over the floor. */}
+      <div className="h-[72svh] min-h-[30rem] lg:h-full lg:min-h-0"><Canvas dpr={[1, 1.75]} camera={{ fov: 45, position: [0, 0.2, 16] }} gl={{ antialias: true, powerPreference: 'high-performance' }}
         onCreated={({ gl }) => gl.domElement.addEventListener('webglcontextlost', onLost, { once: true })}>
         <Scene room={room} />
-      </Canvas>
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-ink via-ink/80 to-transparent px-4 pb-4 pt-16">
+      </Canvas></div>
+      <div className="pointer-events-none px-4 py-4 lg:absolute lg:inset-x-0 lg:bottom-0 lg:bg-linear-to-t lg:from-ink lg:via-ink/80 lg:to-transparent lg:pt-16">
         <div className="pointer-events-auto mx-auto flex max-w-4xl flex-wrap items-end justify-between gap-3">
           <div aria-live="polite"><p className="wide" style={{ color: c.theme.accent }}>Room {room + 1} of {collections.length}</p><h2 className="display text-3xl sm:text-5xl">{c.name}</h2>
             <ul className="mt-2 flex flex-wrap gap-x-4 text-xs"><li><Link className="link" to={`/collections/${c.slug}`}>Enter collection</Link></li>{orderIn(c, products).slice(0, 2).map((p) => <li key={p.slug}><Link className="link" to={`/product/${p.slug}`}>{p.name}</Link></li>)}</ul></div>

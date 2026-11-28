@@ -59,7 +59,7 @@ export function Gallery({ name, images, hotspots, spinFrames, video, fallback, c
 
   return (
     <div className="flex flex-col gap-3 lg:flex-row-reverse">
-      <div className="plate relative h-[68svh] min-h-96 flex-1 overflow-hidden lg:h-[calc(100svh-9rem)]" ref={natural}
+      <div className="plate relative h-[56svh] min-h-80 overflow-hidden sm:h-[64svh] lg:h-[calc(100svh-9rem)] lg:flex-1" ref={natural}
         onKeyDown={(e) => { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); }}
         onTouchStart={(e) => { swipe.current = view?.type === 'spin' ? null : e.touches[0].clientX; }}
         onTouchEnd={(e) => { if (swipe.current === null) return; const d = e.changedTouches[0].clientX - swipe.current; if (Math.abs(d) > 50 && views.length > 1) go(d < 0 ? 1 : -1); }}>
@@ -70,10 +70,10 @@ export function Gallery({ name, images, hotspots, spinFrames, video, fallback, c
           </>
         ) : (
           <AnimatePresence mode="popLayout">
-            <motion.div key={view.key} className="absolute inset-0 grid place-items-center p-3" initial={{ opacity: 0, scale: 1.03 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }}>
+            <motion.div key={view.key} className="absolute inset-0 grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] place-items-center p-3 [container-type:size]" initial={{ opacity: 0, scale: 1.03 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }}>
               {view.type === 'spin' ? <Spin frames={spinFrames} name={name} /> : view.type === 'video' ? <video src={video} controls playsInline muted className="size-full object-contain" /> : (
                 // The wrapper takes the image's aspect ratio so hotspot percentages land on the garment.
-                <div className="relative max-h-full max-w-full" style={{ aspectRatio: ratio, height: '100%' }}>
+                <div className="relative" style={{ aspectRatio: ratio, width: `min(100cqw, ${ratio * 100}cqh)` }}>
                   <button type="button" onClick={() => setZoom(true)} className="size-full cursor-zoom-in" aria-label={`Enlarge ${view.image.view} view`}>
                     <img src={view.image.url} alt={`${name} in ${colourName}, ${view.image.view}`} className="size-full object-contain" fetchPriority="high" onLoad={(e) => setRatio(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)} />
                   </button>
