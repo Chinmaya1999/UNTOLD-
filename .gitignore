@@ -1,0 +1,25 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+._*
+.data/
+server/uploads/
+# Client artwork extracted from the confidential catalogue. This repository is public:
+# regenerate with `npm run media` rather than committing it.
+client/public/media/
+*.pdf
+CLIENT_NOTES.md
+
+# SSH keys and credentials
+*.pem
+*.key
+*.ppk
+
+# Server keys must never be committed.
+*.pem
+*.ppk
+*.key

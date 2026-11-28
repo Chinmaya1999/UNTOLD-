@@ -1,0 +1,159 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      rollback_sha:
+        description: Full commit hash of an earlier release to redeploy (empty builds this commit)
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  # Never interrupt a deployment; superseded pull request runs can stop.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Test and build
+    if: ${{ !inputs.rollback_sha }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/mongodb-binaries
+          key: mongodb-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: shellcheck deploy/*.sh
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm audit --omit=dev --audit-level=high
+
+  image:
+    name: Build, verify and publish image
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          tags: untold:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Boot the image against a throwaway database
+        run: |
+          docker network create ci
+          docker run -d --name mongo --network ci mongo:8
+          env=(--network ci -e MONGODB_URI=mongodb://mongo:27017/untold -e JWT_SECRET="$(openssl rand -hex 32)" -e PUBLIC_URL=http://localhost:4000)
+          docker run --rm "${env[@]}" untold:ci node --import tsx src/seed/run.ts
+          docker run -d --name app "${env[@]}" -p 4000:4000 --read-only --tmpfs /tmp --cap-drop ALL untold:ci
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors http://localhost:4000/api/health
+          curl -fsS http://localhost:4000/api/catalogue | jq -e '(.products | length) > 0'
+          curl -fsS http://localhost:4000/ | grep -q '<div id="root">'
+      - name: Container logs
+        if: failure()
+        run: docker logs app || true
+      - name: Sign in to Docker Hub
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Publish the verified image
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          REPO: ${{ secrets.DOCKERHUB_USERNAME }}/untold
+        run: |
+          for tag in "$GITHUB_SHA" latest; do
+            docker tag untold:ci "$REPO:$tag"
+            docker push "$REPO:$tag"
+          done
+
+  deploy:
+    name: Deploy to production
+    needs: image
+    # Runs after a successful image job, or directly for a manual rollback.
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+          && (needs.image.result == 'success' || (inputs.rollback_sha && needs.image.result == 'skipped')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: production
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    env:
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+      SSH_USER: ${{ secrets.SSH_USER }}
+      APP_PORT: ${{ secrets.APP_PORT }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Choose the release
+        env:
+          ROLLBACK: ${{ inputs.rollback_sha }}
+          REPO: ${{ secrets.DOCKERHUB_USERNAME }}/untold
+        run: |
+          tag=${ROLLBACK:-$GITHUB_SHA}
+          [[ $tag =~ ^[0-9a-f]{40}$ ]] || { echo "Not a full commit hash"; exit 1; }
+          echo "IMAGE=$REPO:$tag" >> "$GITHUB_ENV"
+      - name: Set up SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          (umask 077; printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key)
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Host prod\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/deploy_key\n  IdentitiesOnly yes\n  BatchMode yes\n  StrictHostKeyChecking yes\n  ServerAliveInterval 20\n' "$SSH_HOST" "$SSH_USER" > ~/.ssh/config
+      - name: Send configuration
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          PUBLIC_URL: ${{ secrets.PUBLIC_URL }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+        run: |
+          : "${MONGODB_URI:?}" "${JWT_SECRET:?}" "${PUBLIC_URL:?}"
+          ssh prod 'mkdir -p ~/untold && chmod 700 ~/untold'
+          for name in MONGODB_URI JWT_SECRET PUBLIC_URL STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET; do
+            printf '%s=%s\n' "$name" "${!name}"
+          done | ssh prod 'umask 077 && cat > ~/untold/app.env.new && mv ~/untold/app.env.new ~/untold/app.env'
+          scp -q deploy/deploy.sh prod:untold/deploy.sh
+      - name: Release
+        run: |
+          [[ $APP_PORT =~ ^[0-9]+$ ]] || { echo "APP_PORT must be a number"; exit 1; }
+          # shellcheck disable=SC2029
+          ssh prod "APP_PORT=$APP_PORT bash ~/untold/deploy.sh '$IMAGE'"
+      - name: Check the public site
+        env:
+          PUBLIC_URL: ${{ secrets.PUBLIC_URL }}
+        run: |
+          curl -fsS --retry 10 --retry-delay 3 --retry-all-errors "$PUBLIC_URL/api/health"
+          curl -fsS "$PUBLIC_URL/api/catalogue" | jq -e '(.products | length) > 0'
+      - name: Remove the SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

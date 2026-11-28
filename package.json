@@ -1,0 +1,26 @@
+{
+  "name": "untold",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "media": "python3 scripts/extract_media.py",
+    "db": "mkdir -p \"$HOME/.untold/db\" && mongod --dbpath \"$HOME/.untold/db\" --bind_ip 127.0.0.1 --port 27017",
+    "seed": "npm run seed -w server",
+    "admin:create": "npm run admin:create -w server",
+    "dev": "concurrently -k -n api,web -c yellow,cyan \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w client",
+    "start": "npm run start -w server",
+    "typecheck": "npm run typecheck -w server && npm run typecheck -w client",
+    "test": "npm run test -w server"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.7"
+  }
+}

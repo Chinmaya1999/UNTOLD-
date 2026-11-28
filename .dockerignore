@@ -1,0 +1,17 @@
+**
+!package.json
+!package-lock.json
+!client/**
+!server/**
+!shared/**
+**/node_modules
+**/dist
+**/._*
+**/.DS_Store
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+client/public/media
+server/uploads
+server/test
